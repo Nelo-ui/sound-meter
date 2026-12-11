@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sound Meter</string>
+    <string name="db_value">%d dB</string>
+    <string name="permission_denied">Microphone permission denied</string>
+    <string name="mic_unavailable">Microphone unavailable</string>
+    <string name="stats">Min %d · Avg %d · Max %d</string>
+    <string name="level_quiet">Quiet</string>
+    <string name="level_normal">Normal</string>
+    <string name="level_moderate">Moderate</string>
+    <string name="level_loud">Loud</string>
+    <string name="level_dangerous">Dangerous</string>
+</resources>
