@@ -2,6 +2,7 @@ package com.vibe.soundmeter
 
 import kotlin.math.exp
 import kotlin.math.log10
+import kotlin.math.pow
 import kotlin.math.sqrt
 
 /** Pure acoustic math shared by the engine and unit tests. */

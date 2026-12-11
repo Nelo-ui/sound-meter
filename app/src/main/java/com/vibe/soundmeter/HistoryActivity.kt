@@ -85,12 +85,12 @@ class HistoryActivity : AppCompatActivity() {
         private val values: TextView = view.findViewById(R.id.session_values)
 
         fun bind(session: SessionEntity, dateFormat: SimpleDateFormat) {
-            title.text = view.context.getString(
+            title.text = itemView.context.getString(
                 R.string.session_title,
                 dateFormat.format(Date(session.startedAt)),
                 session.durationMs / 1000
             )
-            values.text = view.context.getString(
+            values.text = itemView.context.getString(
                 R.string.session_values,
                 session.minDb.toInt(), session.leqDb.toInt(), session.maxDb.toInt()
             )

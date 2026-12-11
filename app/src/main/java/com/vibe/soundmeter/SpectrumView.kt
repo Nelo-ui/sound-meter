@@ -43,8 +43,9 @@ class SpectrumView @JvmOverloads constructor(
         val barWidth = w / current.size
         val gap = barWidth * 0.15f
         for (i in current.indices) {
-            val normalized = ((current[i] - MeterEngine.MIN_DISPLAY_DB) /
-                (MeterEngine.MAX_DISPLAY_DB - MeterEngine.MIN_DISPLAY_DB)).coerceIn(0.02f, 1f)
+            val normalized = ((current[i] - MeterEngine.MIN_DISPLAY_DB.toFloat()) /
+                (MeterEngine.MAX_DISPLAY_DB - MeterEngine.MIN_DISPLAY_DB).toFloat())
+                .coerceIn(0.02f, 1f)
             val barHeight = barArea * normalized
             rect.set(
                 i * barWidth + gap, barArea - barHeight,
