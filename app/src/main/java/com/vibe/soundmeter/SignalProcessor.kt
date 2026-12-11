@@ -8,6 +8,9 @@ import kotlin.math.sqrt
 /**
  * Converts a PCM frame into Z-weighted dB (time domain RMS), A-weighted dB and
  * 1/1-octave band levels (FFT + IEC A-weighting).
+ *
+ * Rectangular window: keeps Parseval consistency so the FFT-aggregated level
+ * matches the time-domain RMS level for any signal.
  */
 class SignalProcessor(
     private val sampleRate: Int,
@@ -21,8 +24,6 @@ class SignalProcessor(
     )
 
     private val fft = Fft(frameSize)
-    private val window = DoubleArray(frameSize) { 0.5 - 0.5 * cos(2.0 * PI * it / frameSize) }
-    private val coherentGain = window.sum() / frameSize
     private val re = DoubleArray(frameSize)
     private val im = DoubleArray(frameSize)
 
@@ -35,13 +36,13 @@ class SignalProcessor(
         val zDb = Acoustics.rmsToDb(sqrt(sumSquares / length), CAL_BASE_DB)
 
         for (i in 0 until frameSize) {
-            re[i] = (samples[i] / 32768.0) * window[i]
+            re[i] = samples[i] / 32768.0
             im[i] = 0.0
         }
         fft.transform(re, im)
 
         val binHz = sampleRate.toDouble() / frameSize
-        val amplitudeScale = 2.0 / (frameSize * coherentGain)
+        val amplitudeScale = 2.0 / frameSize
         val bandEnergy = DoubleArray(bandCenters.size)
         var weightedEnergy = 0.0
         for (k in 1 until frameSize / 2) {
