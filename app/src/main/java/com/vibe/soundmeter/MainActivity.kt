@@ -6,7 +6,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.widget.Button
-import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -17,6 +16,7 @@ import com.vibe.soundmeter.data.ReadingEntity
 import com.vibe.soundmeter.data.SessionRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 class MainActivity : AppCompatActivity(), MeterEngine.Listener {
 
@@ -24,6 +24,8 @@ class MainActivity : AppCompatActivity(), MeterEngine.Listener {
         const val PERMISSION_REQUEST = 1001
         const val NOTIFICATION_PERMISSION_REQUEST = 1002
         const val RENDER_INTERVAL_MS = 250L
+        const val CALIBRATION_STEP_DB = 0.5
+        const val CALIBRATION_MAX_DB = 20.0
     }
 
     private lateinit var dbValue: TextView
@@ -32,7 +34,9 @@ class MainActivity : AppCompatActivity(), MeterEngine.Listener {
     private lateinit var spectrum: SpectrumView
     private lateinit var statsView: TextView
     private lateinit var weightingToggle: MaterialButtonToggleGroup
-    private lateinit var calibrationBar: SeekBar
+    private lateinit var calibrationMinus: Button
+    private lateinit var calibrationPlus: Button
+    private lateinit var calibrationReset: Button
     private lateinit var calibrationValue: TextView
     private lateinit var backgroundButton: Button
     private lateinit var historyButton: Button
@@ -57,7 +61,9 @@ class MainActivity : AppCompatActivity(), MeterEngine.Listener {
         spectrum = findViewById(R.id.spectrum)
         statsView = findViewById(R.id.stats_view)
         weightingToggle = findViewById(R.id.weighting_toggle)
-        calibrationBar = findViewById(R.id.calibration_bar)
+        calibrationMinus = findViewById(R.id.calibration_minus)
+        calibrationPlus = findViewById(R.id.calibration_plus)
+        calibrationReset = findViewById(R.id.calibration_reset)
         calibrationValue = findViewById(R.id.calibration_value)
         backgroundButton = findViewById(R.id.background_button)
         historyButton = findViewById(R.id.history_button)
@@ -79,19 +85,10 @@ class MainActivity : AppCompatActivity(), MeterEngine.Listener {
             prefs.timeWeightingName = MeterEngine.timeWeighting.name
         }
 
-        calibrationBar.progress = (MeterEngine.calibrationOffset + 20.0).toInt()
         calibrationValue.text = formatCalibration(MeterEngine.calibrationOffset)
-        calibrationBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
-                val offset = (progress - 20).toDouble()
-                MeterEngine.calibrationOffset = offset
-                prefs.calibrationDb = offset
-                calibrationValue.text = formatCalibration(offset)
-            }
-
-            override fun onStartTrackingTouch(bar: SeekBar) = Unit
-            override fun onStopTrackingTouch(bar: SeekBar) = Unit
-        })
+        calibrationMinus.setOnClickListener { adjustCalibration(-CALIBRATION_STEP_DB) }
+        calibrationPlus.setOnClickListener { adjustCalibration(CALIBRATION_STEP_DB) }
+        calibrationReset.setOnClickListener { setCalibration(0.0) }
 
         historyButton.setOnClickListener {
             startActivity(Intent(this, HistoryActivity::class.java))
@@ -231,9 +228,22 @@ class MainActivity : AppCompatActivity(), MeterEngine.Listener {
         )
     }
 
+    private fun adjustCalibration(delta: Double) {
+        val newOffset = (MeterEngine.calibrationOffset + delta)
+            .coerceIn(-CALIBRATION_MAX_DB, CALIBRATION_MAX_DB)
+        setCalibration(newOffset)
+    }
+
+    private fun setCalibration(offset: Double) {
+        val clamped = (offset * 10).roundToInt() / 10.0
+        MeterEngine.calibrationOffset = clamped
+        prefs.calibrationDb = clamped
+        calibrationValue.text = formatCalibration(clamped)
+    }
+
     private fun hasPermission(permission: String): Boolean =
         ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
     private fun formatCalibration(offset: Double): String =
-        if (offset >= 0) "+%.0f dB".format(offset) else "%.0f dB".format(offset)
+        (if (offset >= 0) "+" else "") + "%.1f dB".format(offset)
 }

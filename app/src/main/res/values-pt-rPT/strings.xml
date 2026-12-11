@@ -14,6 +14,9 @@
     <string name="fast">Rápida</string>
     <string name="slow">Lenta</string>
     <string name="calibration_title">Calibração</string>
+    <string name="cal_minus">−</string>
+    <string name="cal_plus">+</string>
+    <string name="cal_reset">Repor calibração</string>
     <string name="background_start">Medir em segundo plano</string>
     <string name="background_stop">Parar segundo plano</string>
     <string name="history">Histórico</string>

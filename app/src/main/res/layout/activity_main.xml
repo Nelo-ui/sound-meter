@@ -114,23 +114,36 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <SeekBar
-                android:id="@+id/calibration_bar"
-                android:layout_width="0dp"
+            <Button
+                android:id="@+id/calibration_minus"
+                android:layout_width="72dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:max="40" />
+                android:text="@string/cal_minus" />
 
             <TextView
                 android:id="@+id/calibration_value"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:minWidth="64dp"
-                android:gravity="end"
-                android:text="+0 dB"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="+0.0 dB"
                 android:textColor="@color/text_primary"
-                android:textSize="15sp" />
+                android:textSize="18sp" />
+
+            <Button
+                android:id="@+id/calibration_plus"
+                android:layout_width="72dp"
+                android:layout_height="wrap_content"
+                android:text="@string/cal_plus" />
         </LinearLayout>
+
+        <Button
+            android:id="@+id/calibration_reset"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/cal_reset" />
 
         <Button
             android:id="@+id/snapshot_button"

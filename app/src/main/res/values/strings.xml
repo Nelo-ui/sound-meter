@@ -15,6 +15,9 @@
     <string name="fast">Fast</string>
     <string name="slow">Slow</string>
     <string name="calibration_title">Calibration</string>
+    <string name="cal_minus">−</string>
+    <string name="cal_plus">+</string>
+    <string name="cal_reset">Reset calibration</string>
     <string name="background_start">Measure in background</string>
     <string name="background_stop">Stop background</string>
     <string name="history">History</string>
