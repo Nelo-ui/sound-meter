@@ -3,11 +3,24 @@
     <string name="app_name">Sound Meter</string>
     <string name="db_value">%d dB</string>
     <string name="permission_denied">Microphone permission denied</string>
-    <string name="mic_unavailable">Microphone unavailable</string>
-    <string name="stats">Min %1$d · Avg %2$d · Max %3$d</string>
+    <string name="stats">Min %1$d · Leq %2$d · Max %3$d</string>
     <string name="level_quiet">Quiet</string>
     <string name="level_normal">Normal</string>
     <string name="level_moderate">Moderate</string>
     <string name="level_loud">Loud</string>
     <string name="level_dangerous">Dangerous</string>
+    <string name="weighting_title">Time weighting</string>
+    <string name="fast">Fast</string>
+    <string name="slow">Slow</string>
+    <string name="calibration_title">Calibration</string>
+    <string name="background_start">Measure in background</string>
+    <string name="background_stop">Stop background</string>
+    <string name="history">History</string>
+    <string name="export_csv">Export CSV</string>
+    <string name="export_subject">Sound Meter sessions</string>
+    <string name="sessions_empty">No sessions recorded yet</string>
+    <string name="session_title">%1$s · %2$d s</string>
+    <string name="session_values">Min %1$d · Leq %2$d · Max %3$d dB</string>
+    <string name="channel_name">Measurement</string>
+    <string name="notif_measuring">Measuring noise levels</string>
 </resources>

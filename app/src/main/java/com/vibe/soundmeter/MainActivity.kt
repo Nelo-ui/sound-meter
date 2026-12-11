@@ -1,45 +1,36 @@
 package com.vibe.soundmeter
 
-import android.annotation.SuppressLint
+import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
-import android.media.AudioFormat
-import android.media.AudioRecord
-import android.media.MediaRecorder
+import android.os.Build
 import android.os.Bundle
+import android.widget.Button
+import android.widget.SeekBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import kotlin.concurrent.thread
-import kotlin.math.log10
-import kotlin.math.sqrt
+import com.google.android.material.button.MaterialButtonToggleGroup
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), MeterEngine.Listener {
 
     private companion object {
-        const val SAMPLE_RATE = 44_100
-        const val CHANNEL_MASK = AudioFormat.CHANNEL_IN_MONO
-        const val ENCODING = AudioFormat.ENCODING_PCM_16BIT
         const val PERMISSION_REQUEST = 1001
-
-        // Reference: 0 dBFS PCM amplitude mapped to ~100 dB SPL on a typical phone mic.
-        // Adjust CALIBRATION_OFFSET to match a physical SPL meter if precision is required.
-        const val CALIBRATION_OFFSET = 100.0
-        const val MIN_DISPLAY_DB = 30.0
-        const val MAX_DISPLAY_DB = 130.0
+        const val NOTIFICATION_PERMISSION_REQUEST = 1002
     }
 
     private lateinit var dbValue: TextView
     private lateinit var dbLabel: TextView
     private lateinit var noiseBar: NoiseBarView
+    private lateinit var spectrum: SpectrumView
     private lateinit var statsView: TextView
+    private lateinit var weightingToggle: MaterialButtonToggleGroup
+    private lateinit var calibrationBar: SeekBar
+    private lateinit var calibrationValue: TextView
+    private lateinit var backgroundButton: Button
+    private lateinit var historyButton: Button
 
-    @Volatile private var recording = false
-    private var meterThread: Thread? = null
-
-    private var minDb = Double.MAX_VALUE
-    private var maxDb = Double.MIN_VALUE
-    private var sumDb = 0.0
-    private var sampleCount = 0L
+    private val prefs by lazy { Prefs(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,110 +38,102 @@ class MainActivity : AppCompatActivity() {
         dbValue = findViewById(R.id.db_value)
         dbLabel = findViewById(R.id.db_label)
         noiseBar = findViewById(R.id.noise_bar)
+        spectrum = findViewById(R.id.spectrum)
         statsView = findViewById(R.id.stats_view)
+        weightingToggle = findViewById(R.id.weighting_toggle)
+        calibrationBar = findViewById(R.id.calibration_bar)
+        calibrationValue = findViewById(R.id.calibration_value)
+        backgroundButton = findViewById(R.id.background_button)
+        historyButton = findViewById(R.id.history_button)
+
+        MeterEngine.calibrationOffset = prefs.calibrationDb
+        MeterEngine.timeWeighting = runCatching {
+            MeterEngine.TimeWeighting.valueOf(prefs.timeWeightingName)
+        }.getOrDefault(MeterEngine.TimeWeighting.FAST)
+
+        weightingToggle.check(
+            if (MeterEngine.timeWeighting == MeterEngine.TimeWeighting.FAST)
+                R.id.button_fast else R.id.button_slow
+        )
+        weightingToggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            MeterEngine.timeWeighting = if (checkedId == R.id.button_fast)
+                MeterEngine.TimeWeighting.FAST else MeterEngine.TimeWeighting.SLOW
+            prefs.timeWeightingName = MeterEngine.timeWeighting.name
+        }
+
+        calibrationBar.progress = (MeterEngine.calibrationOffset + 20.0).toInt()
+        calibrationValue.text = formatCalibration(MeterEngine.calibrationOffset)
+        calibrationBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+                val offset = (progress - 20).toDouble()
+                MeterEngine.calibrationOffset = offset
+                prefs.calibrationDb = offset
+                calibrationValue.text = formatCalibration(offset)
+            }
+
+            override fun onStartTrackingTouch(bar: SeekBar) = Unit
+            override fun onStopTrackingTouch(bar: SeekBar) = Unit
+        })
+
+        historyButton.setOnClickListener {
+            startActivity(Intent(this, HistoryActivity::class.java))
+        }
+        backgroundButton.setOnClickListener { toggleBackground() }
     }
 
     override fun onStart() {
         super.onStart()
-        if (hasPermission()) startMeter() else requestPermissions(
-            arrayOf(android.Manifest.permission.RECORD_AUDIO), PERMISSION_REQUEST
-        )
+        if (hasPermission(Manifest.permission.RECORD_AUDIO)) attach() else requestMic()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshBackgroundButton()
     }
 
     override fun onStop() {
-        stopMeter()
+        if (!MeterService.isRunning) {
+            MeterEngine.removeListener(this)
+            MeterEngine.release()
+        }
         super.onStop()
     }
 
+    override fun onFrame(frame: MeterEngine.MeterFrame) {
+        runOnUiThread { render(frame) }
+    }
+
+    @Deprecated("Deprecated in Java")
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<out String>,
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == PERMISSION_REQUEST &&
-            grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
-        ) {
-            startMeter()
-        } else {
-            dbLabel.text = getString(R.string.permission_denied)
-        }
-    }
-
-    private fun hasPermission(): Boolean =
-        ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO) ==
-            PackageManager.PERMISSION_GRANTED
-
-    @SuppressLint("MissingPermission")
-    private fun startMeter() {
-        if (recording) return
-        val minBuffer = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL_MASK, ENCODING)
-        if (minBuffer <= 0) {
-            dbLabel.text = getString(R.string.mic_unavailable)
-            return
-        }
-        val record = AudioRecord(
-            MediaRecorder.AudioSource.MIC, SAMPLE_RATE, CHANNEL_MASK, ENCODING,
-            minBuffer * 2
-        )
-        if (record.state != AudioRecord.STATE_INITIALIZED) {
-            record.release()
-            dbLabel.text = getString(R.string.mic_unavailable)
-            return
-        }
-        recording = true
-        resetStats()
-        record.startRecording()
-        meterThread = thread(name = "SoundMeterLoop") { meterLoop(record, minBuffer / 2) }
-    }
-
-    private fun meterLoop(record: AudioRecord, bufferSize: Int) {
-        val buffer = ShortArray(bufferSize)
-        val smoothing = EmaFilter(alpha = 0.25)
-        while (recording) {
-            val read = record.read(buffer, 0, bufferSize)
-            if (read <= 0) continue
-            var sumSquares = 0.0
-            for (i in 0 until read) {
-                val normalized = buffer[i] / Short.MAX_VALUE.toDouble()
-                sumSquares += normalized * normalized
+        when (requestCode) {
+            PERMISSION_REQUEST ->
+                if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) attach()
+                else dbLabel.text = getString(R.string.permission_denied)
+            NOTIFICATION_PERMISSION_REQUEST -> if (!MeterService.isRunning) {
+                startBackgroundService()
             }
-            val rms = sqrt(sumSquares / read)
-            val db = if (rms > 0.0) {
-                (20.0 * log10(rms) + CALIBRATION_OFFSET).coerceIn(MIN_DISPLAY_DB, MAX_DISPLAY_DB)
-            } else MIN_DISPLAY_DB
-            val smoothed = smoothing.apply(db)
-            updateStats(smoothed)
-            runOnUiThread { render(smoothed) }
         }
-        record.stop()
-        record.release()
     }
 
-    private fun updateStats(db: Double) {
-        if (db < minDb) minDb = db
-        if (db > maxDb) maxDb = db
-        sumDb += db
-        sampleCount++
-    }
-
-    private fun resetStats() {
-        minDb = Double.MAX_VALUE
-        maxDb = Double.MIN_VALUE
-        sumDb = 0.0
-        sampleCount = 0L
-    }
-
-    private fun render(db: Double) {
+    private fun render(frame: MeterEngine.MeterFrame) {
+        val db = frame.aDb
         dbValue.text = getString(R.string.db_value, db.toInt())
         dbLabel.text = classification(db)
-        noiseBar.setLevel(((db - MIN_DISPLAY_DB) / (MAX_DISPLAY_DB - MIN_DISPLAY_DB)).toFloat())
-        statsView.text = if (sampleCount > 0) {
-            getString(
-                R.string.stats,
-                minDb.toInt(), (sumDb / sampleCount).toInt(), maxDb.toInt()
-            )
-        } else ""
+        noiseBar.setLevel(
+            ((db - MeterEngine.MIN_DISPLAY_DB) /
+                (MeterEngine.MAX_DISPLAY_DB - MeterEngine.MIN_DISPLAY_DB)).toFloat()
+        )
+        spectrum.setBands(frame.bandsDb)
+        statsView.text = getString(
+            R.string.stats,
+            frame.minDb.toInt(), frame.leqDb.toInt(), frame.maxDb.toInt()
+        )
     }
 
     private fun classification(db: Double): String = when {
@@ -161,9 +144,51 @@ class MainActivity : AppCompatActivity() {
         else -> getString(R.string.level_dangerous)
     }
 
-    private fun stopMeter() {
-        recording = false
-        meterThread?.join(1_000)
-        meterThread = null
+    private fun attach() {
+        MeterEngine.addListener(this)
+        MeterEngine.acquire()
     }
+
+    private fun requestMic() {
+        requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), PERMISSION_REQUEST)
+    }
+
+    private fun toggleBackground() {
+        if (MeterService.isRunning) {
+            stopService(Intent(this, MeterService::class.java))
+            refreshBackgroundButton()
+            return
+        }
+        if (!hasPermission(Manifest.permission.RECORD_AUDIO)) {
+            requestMic()
+            return
+        }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            !hasPermission(Manifest.permission.POST_NOTIFICATIONS)
+        ) {
+            requestPermissions(
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                NOTIFICATION_PERMISSION_REQUEST
+            )
+            return
+        }
+        startBackgroundService()
+    }
+
+    private fun startBackgroundService() {
+        ContextCompat.startForegroundService(this, Intent(this, MeterService::class.java))
+        refreshBackgroundButton()
+    }
+
+    private fun refreshBackgroundButton() {
+        backgroundButton.setText(
+            if (MeterService.isRunning) R.string.background_stop else R.string.background_start
+        )
+    }
+
+    private fun hasPermission(permission: String): Boolean =
+        ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+
+    private fun formatCalibration(offset: Double): String =
+        if (offset >= 0) "+%.0f dB".format(offset) else "%.0f dB".format(offset)
 }

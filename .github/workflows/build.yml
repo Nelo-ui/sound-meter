@@ -1,9 +1,13 @@
-name: Build APK
+name: Build, Test & Release
 
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -21,11 +25,15 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
+      - name: Generate signing keystore
+        run: |
+          keytool -genkeypair -v -keystore release.keystore -alias soundmeter \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass soundmeter123 -keypass soundmeter123 \
+            -dname "CN=Sound Meter, O=Nelo-ui, C=PT"
 
-      - name: Build release APK
-        run: gradle assembleRelease --no-daemon
+      - name: Build, test and lint
+        run: gradle assembleDebug assembleRelease testDebugUnitTest lintDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
@@ -33,3 +41,28 @@ jobs:
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/release/*.apk
+
+      - name: Publish installable APK to dist/
+        if: github.ref == 'refs/heads/main'
+        run: |
+          NEW_SHA=$(sha256sum app/build/outputs/apk/debug/app-debug.apk | cut -d' ' -f1)
+          OLD_SHA=$(sha256sum dist/app-debug.apk 2>/dev/null | cut -d' ' -f1 || echo none)
+          if [ "$NEW_SHA" != "$OLD_SHA" ]; then
+            cp app/build/outputs/apk/debug/app-debug.apk dist/app-debug.apk
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add dist/app-debug.apk
+            git commit -m "Update installable APK [skip ci]"
+            git push https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git main
+          fi
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            app/build/outputs/apk/debug/app-debug.apk \
+            app/build/outputs/apk/release/app-release.apk \
+            --title "Sound Meter ${{ github.ref_name }}" \
+            --notes "Install app-debug.apk directly, or app-release.apk (signed per-build key)."

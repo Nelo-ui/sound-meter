@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="db_value">%d dB</string>
+    <string name="permission_denied">Permissão do microfone recusada</string>
+    <string name="stats">Mín %1$d · Leq %2$d · Máx %3$d</string>
+    <string name="level_quiet">Silencioso</string>
+    <string name="level_normal">Normal</string>
+    <string name="level_moderate">Moderado</string>
+    <string name="level_loud">Elevado</string>
+    <string name="level_dangerous">Perigoso</string>
+    <string name="weighting_title">Pesagem temporal</string>
+    <string name="fast">Rápida</string>
+    <string name="slow">Lenta</string>
+    <string name="calibration_title">Calibração</string>
+    <string name="background_start">Medir em segundo plano</string>
+    <string name="background_stop">Parar segundo plano</string>
+    <string name="history">Histórico</string>
+    <string name="export_csv">Exportar CSV</string>
+    <string name="export_subject">Sessões do Sound Meter</string>
+    <string name="sessions_empty">Ainda não há sessões registadas</string>
+    <string name="session_title">%1$s · %2$d s</string>
+    <string name="session_values">Mín %1$d · Leq %2$d · Máx %3$d dB</string>
+    <string name="channel_name">Medição</string>
+    <string name="notif_measuring">A medir níveis de ruído</string>
+</resources>
