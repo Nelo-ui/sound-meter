@@ -15,10 +15,11 @@
 
         <TextView
             android:id="@+id/db_value"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:fontFamily="sans-serif-light"
+            android:gravity="center"
             android:text="@string/db_value"
             android:textColor="@color/text_primary"
             android:textSize="88sp" />
@@ -119,6 +120,13 @@
                 android:textColor="@color/text_primary"
                 android:textSize="15sp" />
         </LinearLayout>
+
+        <Button
+            android:id="@+id/snapshot_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/record_read" />
 
         <Button
             android:id="@+id/background_button"

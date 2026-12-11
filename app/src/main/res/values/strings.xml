@@ -16,6 +16,12 @@
     <string name="background_start">Measure in background</string>
     <string name="background_stop">Stop background</string>
     <string name="history">History</string>
+    <string name="record_read">Save reading</string>
+    <string name="reading_saved">Reading saved</string>
+    <string name="nothing_to_save">Waiting for measurement</string>
+    <string name="readings_title">Readings</string>
+    <string name="reading_title">%1$s</string>
+    <string name="reading_values">%1$d dB · Leq %2$d · Max %3$d</string>
     <string name="export_csv">Export CSV</string>
     <string name="export_subject">Sound Meter sessions</string>
     <string name="sessions_empty">No sessions recorded yet</string>

@@ -21,6 +21,16 @@ data class SessionEntity(
     val maxDb: Double
 )
 
+@Entity(tableName = "readings")
+data class ReadingEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val timestamp: Long,
+    val aDb: Double,
+    val leqDb: Double,
+    val minDb: Double,
+    val maxDb: Double
+)
+
 @Dao
 interface SessionDao {
 
@@ -35,9 +45,15 @@ interface SessionDao {
 
     @Query("DELETE FROM sessions WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Insert
+    suspend fun insertReading(reading: ReadingEntity): Long
+
+    @Query("SELECT * FROM readings ORDER BY timestamp DESC")
+    suspend fun allReadings(): List<ReadingEntity>
 }
 
-@Database(entities = [SessionEntity::class], version = 1, exportSchema = false)
+@Database(entities = [SessionEntity::class, ReadingEntity::class], version = 2, exportSchema = false)
 abstract class SessionDatabase : RoomDatabase() {
 
     abstract fun sessionDao(): SessionDao
@@ -51,7 +67,10 @@ abstract class SessionDatabase : RoomDatabase() {
                     context.applicationContext,
                     SessionDatabase::class.java,
                     "sound_meter.db"
-                ).build().also { instance = it }
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
+                    .also { instance = it }
             }
     }
 }
@@ -65,4 +84,8 @@ class SessionRepository(context: Context) {
     suspend fun all(): List<SessionEntity> = dao.all()
 
     suspend fun delete(id: Long) = dao.delete(id)
+
+    suspend fun insertReading(reading: ReadingEntity): Long = dao.insertReading(reading)
+
+    suspend fun allReadings(): List<ReadingEntity> = dao.allReadings()
 }

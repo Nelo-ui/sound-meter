@@ -8,9 +8,15 @@ import android.os.Bundle
 import android.widget.Button
 import android.widget.SeekBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButtonToggleGroup
+import com.vibe.soundmeter.data.ReadingEntity
+import com.vibe.soundmeter.data.SessionRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity(), MeterEngine.Listener {
 
@@ -29,8 +35,13 @@ class MainActivity : AppCompatActivity(), MeterEngine.Listener {
     private lateinit var calibrationValue: TextView
     private lateinit var backgroundButton: Button
     private lateinit var historyButton: Button
+    private lateinit var snapshotButton: Button
 
     private val prefs by lazy { Prefs(this) }
+    private val repository by lazy { SessionRepository(this) }
+    private val displayQuantizer = DisplayQuantizer()
+
+    private var lastFrame: MeterEngine.MeterFrame? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,6 +56,7 @@ class MainActivity : AppCompatActivity(), MeterEngine.Listener {
         calibrationValue = findViewById(R.id.calibration_value)
         backgroundButton = findViewById(R.id.background_button)
         historyButton = findViewById(R.id.history_button)
+        snapshotButton = findViewById(R.id.snapshot_button)
 
         MeterEngine.calibrationOffset = prefs.calibrationDb
         MeterEngine.timeWeighting = runCatching {
@@ -80,6 +92,7 @@ class MainActivity : AppCompatActivity(), MeterEngine.Listener {
             startActivity(Intent(this, HistoryActivity::class.java))
         }
         backgroundButton.setOnClickListener { toggleBackground() }
+        snapshotButton.setOnClickListener { saveReading() }
     }
 
     override fun onStart() {
@@ -101,7 +114,10 @@ class MainActivity : AppCompatActivity(), MeterEngine.Listener {
     }
 
     override fun onFrame(frame: MeterEngine.MeterFrame) {
-        runOnUiThread { render(frame) }
+        runOnUiThread {
+            lastFrame = frame
+            render(frame)
+        }
     }
 
     @Deprecated("Deprecated in Java")
@@ -123,7 +139,7 @@ class MainActivity : AppCompatActivity(), MeterEngine.Listener {
 
     private fun render(frame: MeterEngine.MeterFrame) {
         val db = frame.aDb
-        dbValue.text = getString(R.string.db_value, db.toInt())
+        dbValue.text = getString(R.string.db_value, displayQuantizer.quantize(db))
         dbLabel.text = classification(db)
         noiseBar.setLevel(
             ((db - MeterEngine.MIN_DISPLAY_DB) /
@@ -142,6 +158,24 @@ class MainActivity : AppCompatActivity(), MeterEngine.Listener {
         db < 75 -> getString(R.string.level_moderate)
         db < 90 -> getString(R.string.level_loud)
         else -> getString(R.string.level_dangerous)
+    }
+
+    private fun saveReading() {
+        val frame = lastFrame ?: run {
+            Toast.makeText(this, R.string.nothing_to_save, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val reading = ReadingEntity(
+            timestamp = System.currentTimeMillis(),
+            aDb = frame.aDb,
+            leqDb = frame.leqDb,
+            minDb = frame.minDb,
+            maxDb = frame.maxDb
+        )
+        lifecycleScope.launch(Dispatchers.IO) {
+            repository.insertReading(reading)
+        }
+        Toast.makeText(this, R.string.reading_saved, Toast.LENGTH_SHORT).show()
     }
 
     private fun attach() {

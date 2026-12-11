@@ -15,6 +15,12 @@
     <string name="background_start">Medir em segundo plano</string>
     <string name="background_stop">Parar segundo plano</string>
     <string name="history">Histórico</string>
+    <string name="record_read">Registar leitura</string>
+    <string name="reading_saved">Leitura registada</string>
+    <string name="nothing_to_save">A aguardar medição</string>
+    <string name="readings_title">Leituras</string>
+    <string name="reading_title">%1$s</string>
+    <string name="reading_values">%1$d dB · Leq %2$d · Máx %3$d</string>
     <string name="export_csv">Exportar CSV</string>
     <string name="export_subject">Sessões do Sound Meter</string>
     <string name="sessions_empty">Ainda não há sessões registadas</string>
