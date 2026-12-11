@@ -34,22 +34,19 @@ class Fft(private val size: Int) {
             val step = len / 2
             var i = 0
             while (i < n) {
-                var curRe = 1.0
-                var curIm = 0.0
                 for (k in 0 until step) {
                     val wRe = cosTable[k * size / len]
                     val wIm = sinTable[k * size / len]
                     val uRe = re[i + k]
                     val uIm = im[i + k]
-                    val vRe = re[i + k + step] * curRe - im[i + k + step] * curIm
-                    val vIm = re[i + k + step] * curIm + im[i + k + step] * curRe
+                    val xRe = re[i + k + step]
+                    val xIm = im[i + k + step]
+                    val vRe = xRe * wRe - xIm * wIm
+                    val vIm = xRe * wIm + xIm * wRe
                     re[i + k] = uRe + vRe
                     im[i + k] = uIm + vIm
                     re[i + k + step] = uRe - vRe
                     im[i + k + step] = uIm - vIm
-                    val nextRe = curRe * wRe - curIm * wIm
-                    curIm = curRe * wIm + curIm * wRe
-                    curRe = nextRe
                 }
                 i += len
             }
