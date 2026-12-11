@@ -15,8 +15,8 @@ class NoiseBarView @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
 
-    private val zonePaint = Paint(Paint.Style.FILL)
-    private val needlePaint = Paint(Paint.Style.FILL).apply { color = Color.WHITE }
+    private val zonePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val needlePaint = Paint().apply { setColor(Color.WHITE) }
     private val rect = RectF()
 
     @Volatile private var level: Float = 0f
@@ -32,15 +32,15 @@ class NoiseBarView @JvmOverloads constructor(
         val radius = h / 2f
 
         rect.set(0f, 0f, w / 3f, h)
-        zonePaint.color = 0xFF2E7D32.toInt()
+        zonePaint.setColor(0xFF2E7D32.toInt())
         canvas.drawRoundRect(rect, radius, radius, zonePaint)
 
         rect.set(w / 3f, 0f, w * 2f / 3f, h)
-        zonePaint.color = 0xFFF9A825.toInt()
+        zonePaint.setColor(0xFFF9A825.toInt())
         canvas.drawRect(rect, zonePaint)
 
         rect.set(w * 2f / 3f, 0f, w, h)
-        zonePaint.color = 0xFFC62828.toInt()
+        zonePaint.setColor(0xFFC62828.toInt())
         canvas.drawRoundRect(rect, radius, radius, zonePaint)
 
         val x = (w - radius) * level + radius / 2f

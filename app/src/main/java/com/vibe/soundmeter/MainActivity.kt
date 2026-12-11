@@ -101,11 +101,10 @@ class MainActivity : AppCompatActivity() {
         recording = true
         resetStats()
         record.startRecording()
-        meterThread = thread(name = "SoundMeterLoop") { meterLoop(record) }
+        meterThread = thread(name = "SoundMeterLoop") { meterLoop(record, minBuffer / 2) }
     }
 
-    private fun meterLoop(record: AudioRecord) {
-        val bufferSize = record.bufferSizeInBytes / 2
+    private fun meterLoop(record: AudioRecord, bufferSize: Int) {
         val buffer = ShortArray(bufferSize)
         val smoothing = EmaFilter(alpha = 0.25)
         while (recording) {

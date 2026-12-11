@@ -4,7 +4,7 @@
     <string name="db_value">%d dB</string>
     <string name="permission_denied">Microphone permission denied</string>
     <string name="mic_unavailable">Microphone unavailable</string>
-    <string name="stats">Min %d · Avg %d · Max %d</string>
+    <string name="stats">Min %1$d · Avg %2$d · Max %3$d</string>
     <string name="level_quiet">Quiet</string>
     <string name="level_normal">Normal</string>
     <string name="level_moderate">Moderate</string>
