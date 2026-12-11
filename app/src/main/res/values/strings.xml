@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">Sound Meter</string>
     <string name="db_value">%d dB</string>
+    <string name="db_number">%d</string>
+    <string name="db_unit">dB</string>
     <string name="permission_denied">Microphone permission denied</string>
     <string name="stats">Min %1$d · Leq %2$d · Max %3$d</string>
     <string name="level_quiet">Quiet</string>

@@ -23,6 +23,7 @@ class MainActivity : AppCompatActivity(), MeterEngine.Listener {
     private companion object {
         const val PERMISSION_REQUEST = 1001
         const val NOTIFICATION_PERMISSION_REQUEST = 1002
+        const val RENDER_INTERVAL_MS = 250L
     }
 
     private lateinit var dbValue: TextView
@@ -40,8 +41,12 @@ class MainActivity : AppCompatActivity(), MeterEngine.Listener {
     private val prefs by lazy { Prefs(this) }
     private val repository by lazy { SessionRepository(this) }
     private val displayQuantizer = DisplayQuantizer()
+    private val minQuantizer = DisplayQuantizer()
+    private val leqQuantizer = DisplayQuantizer()
+    private val maxQuantizer = DisplayQuantizer()
 
     private var lastFrame: MeterEngine.MeterFrame? = null
+    private var lastRenderAt = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -116,7 +121,11 @@ class MainActivity : AppCompatActivity(), MeterEngine.Listener {
     override fun onFrame(frame: MeterEngine.MeterFrame) {
         runOnUiThread {
             lastFrame = frame
-            render(frame)
+            val now = System.currentTimeMillis()
+            if (now - lastRenderAt >= RENDER_INTERVAL_MS) {
+                lastRenderAt = now
+                render(frame)
+            }
         }
     }
 
@@ -139,8 +148,8 @@ class MainActivity : AppCompatActivity(), MeterEngine.Listener {
 
     private fun render(frame: MeterEngine.MeterFrame) {
         val db = frame.aDb
-        dbValue.text = getString(R.string.db_value, displayQuantizer.quantize(db))
-        dbLabel.text = classification(db)
+        dbValue.text = getString(R.string.db_number, displayQuantizer.quantize(db))
+        dbLabel.text = classification(displayQuantizer.lastValue)
         noiseBar.setLevel(
             ((db - MeterEngine.MIN_DISPLAY_DB) /
                 (MeterEngine.MAX_DISPLAY_DB - MeterEngine.MIN_DISPLAY_DB)).toFloat()
@@ -148,7 +157,9 @@ class MainActivity : AppCompatActivity(), MeterEngine.Listener {
         spectrum.setBands(frame.bandsDb)
         statsView.text = getString(
             R.string.stats,
-            frame.minDb.toInt(), frame.leqDb.toInt(), frame.maxDb.toInt()
+            minQuantizer.quantize(frame.minDb),
+            leqQuantizer.quantize(frame.leqDb),
+            maxQuantizer.quantize(frame.maxDb)
         )
     }
 

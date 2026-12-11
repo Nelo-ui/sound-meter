@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="db_value">%d dB</string>
+    <string name="db_number">%d</string>
+    <string name="db_unit">dB</string>
     <string name="permission_denied">Permissão do microfone recusada</string>
     <string name="stats">Mín %1$d · Leq %2$d · Máx %3$d</string>
     <string name="level_quiet">Silencioso</string>

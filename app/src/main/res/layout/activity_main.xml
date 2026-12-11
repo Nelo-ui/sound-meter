@@ -20,9 +20,20 @@
             android:layout_marginTop="8dp"
             android:fontFamily="sans-serif-light"
             android:gravity="center"
-            android:text="@string/db_value"
+            android:text="@string/db_number"
             android:textColor="@color/text_primary"
-            android:textSize="88sp" />
+            android:textSize="110sp" />
+
+        <TextView
+            android:id="@+id/db_unit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="-8dp"
+            android:fontFamily="sans-serif-light"
+            android:gravity="center"
+            android:text="@string/db_unit"
+            android:textColor="@color/text_secondary"
+            android:textSize="26sp" />
 
         <TextView
             android:id="@+id/db_label"

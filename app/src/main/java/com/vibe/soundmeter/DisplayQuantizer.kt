@@ -11,10 +11,14 @@ class DisplayQuantizer(private val step: Double = 1.0) {
 
     private var shown: Double = Double.NaN
 
+    var lastValue: Double = Double.NaN
+        private set
+
     fun quantize(value: Double): Int {
         if (shown.isNaN() || abs(value - shown) >= step) {
             shown = value.roundToInt().toDouble()
         }
+        lastValue = value
         return shown.toInt()
     }
 
